@@ -3,8 +3,6 @@ package bot;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.nio.file.NoSuchFileException;
-
 public class LogicaBot {
 
     private final ClienteApi api = new ClienteApi();
@@ -32,120 +30,120 @@ public class LogicaBot {
             if (minusculas.startsWith("agregar")) {
                 return agregar(texto);
             }
-            return "No entendi ese comando.\nEscribe 'menu' para ver las opciones disponibles.";
-        } catch (NoSuchFileException e) {
-            return "No se encontro el archivo credenciales.txt en la carpeta bot-telegram.\n"
-                    + "Crealo con el formato usuario:contrasena para poder agregar libros.";
+            return "No entendi. Escribe menu para ver los comandos.";
         } catch (Exception e) {
-            return "No pude conectar con la API de la biblioteca.\n"
-                    + "Verifica que el servicio principal este en linea e intentalo de nuevo.";
+            return "No pude conectar con la API. Revisa que el servicio este encendido e intenta de nuevo.";
         }
     }
 
     private String menu() {
-        return "Biblioteca Bot - Comandos disponibles:\n\n"
-                + "- listar\n  Ver todos los libros y su multa por dia\n\n"
-                + "- buscar <id>\n  Ejemplo: buscar 1\n\n"
-                + "- autores\n  Ver todos los autores con sus libros\n\n"
-                + "- agregar <titulo>, <seccion>, <autorId> [, <anio>]\n"
-                + "  Ejemplo: agregar El Principito, INFANTIL, 1, 1943\n"
-                + "  Secciones: INFANTIL, GENERAL, LITERATURA, CIENCIA, NOVEDADES, REFERENCIA";
+        return "Hola, soy el bot de la biblioteca. Comandos:\n"
+                + "- listar: ver todos los libros\n"
+                + "- buscar 1: buscar un libro por su id\n"
+                + "- autores: ver los autores con sus libros\n"
+                + "- agregar Titulo, Seccion, AutorId, Anio: guardar un libro nuevo";
     }
 
     private String listar() throws Exception {
         String json = api.get("/api/libros");
         if (json == null) {
-            return "No se encontro la ruta /api/libros en la API.";
+            return "No se encontro la ruta de libros en la API.";
         }
 
         JSONArray libros = new JSONArray(json);
         if (libros.isEmpty()) {
-            return "Todavia no hay libros registrados en la biblioteca.";
+            return "No hay libros registrados todavia.";
         }
 
-        StringBuilder sb = new StringBuilder("Catalogo de libros:\n\n");
+        StringBuilder sb = new StringBuilder("Libros:\n");
         for (int i = 0; i < libros.length(); i++) {
-            JSONObject libro = libros.getJSONObject(i);
-            sb.append(formatearLibro(libro)).append("\n");
+            JSONObject l = libros.getJSONObject(i);
+            sb.append(l.getLong("id")).append(". ")
+                    .append(l.getString("titulo"))
+                    .append(" - ").append(l.optString("autorNombre", "Sin autor"))
+                    .append(" - ").append(l.optString("seccion", "GENERAL"));
+
+            if (l.has("multaPorDia") && !l.isNull("multaPorDia")) {
+                sb.append(" - multa $").append(formatearMonto(l.getDouble("multaPorDia"))).append("/dia");
+            }
+            sb.append("\n");
         }
         return sb.toString().trim();
     }
 
     private String buscar(String texto) throws Exception {
-        String[] partes = texto.split("\\s+");
+        String[] partes = texto.split(" ");
         if (partes.length < 2) {
-            return "Indica el ID del libro. Ejemplo: buscar 1";
+            return "Escribe el id del libro, por ejemplo: buscar 1";
         }
 
         long id;
         try {
-            id = Long.parseLong(partes[1]);
+            id = Long.parseLong(partes[1].trim());
         } catch (NumberFormatException e) {
-            return "El ID debe ser un numero entero. Ejemplo: buscar 1";
+            return "El id debe ser un numero, por ejemplo: buscar 1";
         }
 
         String json = api.get("/api/libros/" + id);
         if (json == null) {
-            return "No existe ningun libro con el ID " + id + ".";
+            return "No se encontro ningun libro con el id " + id + ".";
         }
 
-        JSONObject libro = new JSONObject(json);
-        return "Libro encontrado:\n\n" + formatearLibro(libro);
+        JSONObject l = new JSONObject(json);
+        StringBuilder sb = new StringBuilder();
+        sb.append("Libro ").append(l.getLong("id")).append(": ").append(l.getString("titulo")).append("\n");
+        sb.append("Autor: ").append(l.optString("autorNombre", "Sin autor")).append("\n");
+        sb.append("Seccion: ").append(l.optString("seccion", "GENERAL")).append("\n");
+        if (l.has("anioPublicacion") && !l.isNull("anioPublicacion")) {
+            sb.append("Anio: ").append(l.getInt("anioPublicacion")).append("\n");
+        }
+        if (l.has("multaPorDia") && !l.isNull("multaPorDia")) {
+            sb.append("Multa por dia: $").append(formatearMonto(l.getDouble("multaPorDia")));
+        } else {
+            sb.append("Multa por dia: no disponible");
+        }
+        return sb.toString().trim();
     }
 
     private String autores() throws Exception {
         String json = api.get("/api/autores");
         if (json == null) {
-            return "No se encontro la ruta /api/autores en la API.";
+            return "No se encontro la ruta de autores en la API.";
         }
 
-        JSONArray listaAutores = new JSONArray(json);
-        if (listaAutores.isEmpty()) {
-            return "Todavia no hay autores registrados.";
+        JSONArray lista = new JSONArray(json);
+        if (lista.isEmpty()) {
+            return "No hay autores registrados todavia.";
         }
 
-        StringBuilder sb = new StringBuilder("Autores y sus libros:\n\n");
-        for (int i = 0; i < listaAutores.length(); i++) {
-            JSONObject autor = listaAutores.getJSONObject(i);
-            sb.append("#").append(autor.getLong("id")).append(" - ")
-                    .append(autor.getString("nombre"));
-            if (autor.has("nacionalidad") && !autor.isNull("nacionalidad")) {
-                sb.append(" (").append(autor.getString("nacionalidad")).append(")");
-            }
-            sb.append("\n");
+        StringBuilder sb = new StringBuilder("Autores:\n");
+        for (int i = 0; i < lista.length(); i++) {
+            JSONObject a = lista.getJSONObject(i);
+            sb.append(a.getLong("id")).append(". ").append(a.getString("nombre")).append("\n");
 
-            JSONArray libros = autor.optJSONArray("libros");
+            JSONArray libros = a.optJSONArray("libros");
             if (libros == null || libros.isEmpty()) {
-                sb.append("   Sin libros registrados\n");
+                sb.append("  - Sin libros\n");
             } else {
                 for (int j = 0; j < libros.length(); j++) {
-                    JSONObject libro = libros.getJSONObject(j);
-                    sb.append("   - [").append(libro.getLong("id")).append("] ")
-                            .append(libro.getString("titulo"))
-                            .append(" (").append(libro.getString("seccion")).append(")");
-                    if (libro.has("multaPorDia") && !libro.isNull("multaPorDia")) {
-                        sb.append(" | Multa/dia: $").append(libro.getDouble("multaPorDia"));
+                    JSONObject l = libros.getJSONObject(j);
+                    sb.append("  - ").append(l.getString("titulo"))
+                            .append(" - ").append(l.getString("seccion"));
+                    if (l.has("multaPorDia") && !l.isNull("multaPorDia")) {
+                        sb.append(" - multa $").append(formatearMonto(l.getDouble("multaPorDia"))).append("/dia");
                     }
                     sb.append("\n");
                 }
             }
-            sb.append("\n");
         }
         return sb.toString().trim();
     }
 
     private String agregar(String texto) throws Exception {
         String resto = texto.substring("agregar".length()).trim();
-        if (resto.isEmpty()) {
-            return "Formato correcto:\nagregar Titulo, Seccion, AutorId [, Anio]\n"
-                    + "Ejemplo: agregar El Principito, INFANTIL, 1, 1943";
-        }
-
         String[] datos = resto.split(",");
-        if (datos.length < 3) {
-            return "Faltan datos. Usa comas para separar:\n"
-                    + "agregar Titulo, Seccion, AutorId [, Anio]\n"
-                    + "Ejemplo: agregar El Principito, INFANTIL, 1, 1943";
+        if (resto.isEmpty() || datos.length < 3) {
+            return "Usa el formato: agregar Titulo, Seccion, AutorId, Anio\nEjemplo: agregar Rayuela, LITERATURA, 1, 1963";
         }
 
         String titulo = datos[0].trim();
@@ -154,7 +152,7 @@ public class LogicaBot {
         try {
             autorId = Long.parseLong(datos[2].trim());
         } catch (NumberFormatException e) {
-            return "El autorId debe ser un numero. Usa el comando 'autores' para ver los IDs.";
+            return "El autorId tiene que ser un numero. Usa autores para ver los ids.";
         }
 
         JSONObject json = new JSONObject();
@@ -166,43 +164,30 @@ public class LogicaBot {
             try {
                 json.put("anioPublicacion", Integer.parseInt(datos[3].trim()));
             } catch (NumberFormatException e) {
-                return "El anio de publicacion debe ser un numero entero (ej. 1985).";
+                return "El anio debe ser un numero, por ejemplo 1963.";
             }
         }
 
-        int status = api.post("/api/libros", json.toString());
-        if (status == 201) {
-            return "Libro '" + titulo + "' creado correctamente en la seccion " + seccion + ".";
+        int codigo = api.post("/api/libros", json.toString());
+        if (codigo == 201) {
+            return "Libro guardado: " + titulo;
         }
-        if (status == 401) {
-            return "Error 401: credenciales incorrectas en credenciales.txt.";
+        if (codigo == 401) {
+            return "Error 401: revisa tu archivo credenciales.txt.";
         }
-        if (status == 404) {
-            return "Error 404: no existe un autor con el ID " + autorId
-                    + ". Escribe 'autores' para consultar los IDs validos.";
+        if (codigo == 404) {
+            return "No existe un autor con el id " + autorId + ".";
         }
-        if (status == 400) {
-            return "Error 400: faltan datos obligatorios o tienen formato invalido.";
+        if (codigo == 400) {
+            return "Faltan datos para guardar el libro.";
         }
-        return "La API respondio con codigo " + status + ".";
+        return "La API respondio con error " + codigo + ".";
     }
 
-    private String formatearLibro(JSONObject libro) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("#").append(libro.getLong("id")).append(" - ")
-                .append(libro.getString("titulo")).append("\n");
-        sb.append("   Autor: ").append(libro.optString("autorNombre", "Desconocido"))
-                .append(" (ID ").append(libro.optLong("autorId", 0)).append(")\n");
-        sb.append("   Seccion: ").append(libro.optString("seccion", "GENERAL"));
-        if (libro.has("anioPublicacion") && !libro.isNull("anioPublicacion")) {
-            sb.append(" | Anio: ").append(libro.getInt("anioPublicacion"));
+    private String formatearMonto(double monto) {
+        if (monto == (long) monto) {
+            return String.valueOf((long) monto);
         }
-        sb.append("\n");
-        if (libro.has("multaPorDia") && !libro.isNull("multaPorDia")) {
-            sb.append("   Multa por atraso: $").append(libro.getDouble("multaPorDia")).append(" / dia\n");
-        } else {
-            sb.append("   Multa por atraso: no disponible por el momento\n");
-        }
-        return sb.toString();
+        return String.valueOf(monto);
     }
 }
