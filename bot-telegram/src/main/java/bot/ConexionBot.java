@@ -17,7 +17,7 @@ public class ConexionBot extends TelegramLongPollingBot {
     @Override
     public String getBotUsername() {
         // -> UNICA LINEA QUE CAMBIAS AQUI: el username de tu bot de BotFather, sin la @
-        return "AQUI_VA_EL_NOMBRE_DE_TU_BOT";
+        return "Proyecto_EthanCorona_bot";
     }
 
     @Override

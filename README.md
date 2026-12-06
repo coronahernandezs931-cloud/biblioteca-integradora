@@ -8,14 +8,14 @@ Aplicacion distribuida compuesta por tres servicios que se comunican por HTTP:
 
 ---
 
-## Datos del despliegue *(COMPLETAR CUANDO DESPLIEGUES)*
+## Datos del despliegue (Oracle Cloud)
 
-- **URL Servicio Principal (Railway):** `https://TU-SERVICIO-PRINCIPAL.up.railway.app`
-- **URL Servicio Auxiliar (Railway):** `https://TU-SERVICIO-AUXILIAR.up.railway.app`
-- **Username del Bot de Telegram:** `@TU_BOT_AQUI`
+- **URL Servicio Principal:** `http://129.146.58.0:8080/biblioteca`
+- **URL Servicio Auxiliar:** `http://129.146.58.0:8080/multas`
+- **Username del Bot de Telegram:** `@Proyecto_EthanCorona_bot`
 - **Credenciales de prueba (Basic Auth):**
-  - Usuario (`API_USER`): `admin` *(cambia si usas otro en Railway)*
-  - Contrasena (`API_PASS`): `biblioteca123` *(cambia si usas otra en Railway)*
+  - Usuario (`API_USER`): `admin`
+  - Contrasena (`API_PASS`): `biblioteca123`
 
 ---
 
@@ -50,11 +50,11 @@ Aplicacion distribuida compuesta por tres servicios que se comunican por HTTP:
 
 > **Tolerancia a fallos:** Si el servicio auxiliar se encuentra caido o no responde, el servicio principal atrapa el error y responde los libros sin el campo `multaPorDia`, sin interrumpir el servicio.
 
-### Variables de entorno del Servicio Principal (Railway)
-- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` (vinculadas al servicio MySQL)
+### Variables de entorno del Servicio Principal (servidor en la nube)
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` (conexion a MySQL 8)
 - `API_USER` y `API_PASS` (usuario unico de Basic Auth)
-- `AUX_URL` (URL publica del servicio auxiliar, sin `/` al final)
-- `PORT` (asignado automaticamente por Railway)
+- `AUX_URL` (URL del servicio auxiliar, sin `/` al final)
+- `PORT` (puerto interno del servicio, expuesto via Nginx en `:8080/biblioteca`)
 
 ---
 

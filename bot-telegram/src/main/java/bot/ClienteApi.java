@@ -13,9 +13,8 @@ import java.util.Base64;
 
 public class ClienteApi {
 
-    // -> CAMBIA ESTA LINEA cuando despliegues tu servicio principal en Railway.
-    //    Ejemplo: "https://tu-servicio-principal.up.railway.app" (sin diagonal al final)
-    public static final String URL_BASE = "http://localhost:8080";
+    // -> URL publica del servicio principal desplegado en Oracle Cloud (sin diagonal al final)
+    public static final String URL_BASE = "http://129.146.58.0:8080/biblioteca";
 
     private final HttpClient cliente = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
