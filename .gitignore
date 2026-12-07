@@ -16,3 +16,9 @@ target/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Archivos locales de entrega y pruebas (no subir al repo)
+capturas/
+*.pdf
+biblioteca_postman_collection.json
+*.bat
