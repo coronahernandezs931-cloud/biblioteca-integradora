@@ -19,6 +19,7 @@ Thumbs.db
 
 # Archivos locales de entrega y pruebas (no subir al repo)
 capturas/
+video-estudio/
 *.pdf
 biblioteca_postman_collection.json
 *.bat
